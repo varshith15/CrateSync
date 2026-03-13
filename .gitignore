@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+downloads/
+data/
+test_input/
+shorts_output/
+cache/
+.pytest_cache/
+guidlle_descriptions/
+tools/sldl
+*.mp3
+*.wav
+*.flac
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.m4a
+*.aac
+*.opus
+*.srt
+*.vtt
+*.ass
+history.json
+config.yaml.local
+*.progress
+
+# Logs
+*.log
+

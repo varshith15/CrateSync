@@ -1,0 +1,43 @@
+# CrateSync Configuration
+# DJ Library Downloader - No Spotify API credentials needed!
+
+download:
+  # Directory where tracks will be downloaded
+  directory: ./downloads
+  
+  # Quality preference (tries in order)
+  # Options: "320" for 320kbps MP3, "wav" for WAV files
+  preferred_quality:
+    - "320"
+    - "wav"
+
+soulseek:
+  # Path to sldl binary
+  slsk_batchdl_path: "/Users/varshithb/Work/CrateSync/tools/sldl"
+
+  # Soulseek credentials (REQUIRED)
+  username: "hypyaml"
+  password: "myNAME@123"
+
+  # Timeout for each download attempt (seconds)
+  timeout: 120
+  
+  # Maximum retry attempts for failed downloads
+  max_retries: 3
+  
+  # Delay between searches to avoid rate limiting (seconds)
+  search_delay: 10
+  
+  # Length tolerance in seconds (prevents downloading wrong versions)
+  # Files must be within this duration of the playlist track length
+  # Set to 0 to disable length filtering
+  length_tolerance: 15
+
+naming:
+  # File naming format for Rekordbox compatibility
+  # Available variables: {title}, {artist}, {album}
+  format: "{title} - {artist}"
+  
+  # Sanitize special characters in filenames
+  sanitize: true
+

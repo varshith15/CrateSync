@@ -1,0 +1,35 @@
+# Spotify integration (no auth required!)
+spotapi>=1.0.0
+pymongo>=4.0.0  # Required by spotapi
+redis>=4.0.0  # Required by spotapi
+
+# Web scraping for Beatport
+beautifulsoup4>=4.12.0
+requests>=2.31.0
+lxml>=4.9.0
+
+# Configuration management
+pyyaml>=6.0
+
+# Audio file tagging and validation
+mutagen>=1.47.0
+
+# CLI framework
+click>=8.1.0
+colorama>=0.4.6
+
+# Progress bars
+tqdm>=4.66.0
+
+# Utilities
+python-dateutil>=2.8.0
+
+# Livestream song OCR extraction
+opencv-python>=4.8.0
+surya-ocr>=0.17.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-mock>=3.11.0
+responses>=0.23.0

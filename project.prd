@@ -1,0 +1,116 @@
+# PRD: "Auto-Crate" – Automated DJ Library Downloader
+
+## 1. Executive Summary
+
+**Objective:** Build a Python-based CLI tool or Daemon that monitors public Spotify and Beatport playlists, parses track metadata, and automatically downloads high-fidelity audio files (320kbps MP3 or FLAC) via the Soulseek network using `slsk-batchdl` or `slskd`.
+
+**Primary User:** DJ/Developer.
+**Success Metrics:**
+
+* 100% automated retrieval of new tracks added to source playlists.
+* Zero "garbage" files (e.g., <320kbps, YouTube rips, intros/outros).
+* Automatic directory organization for DJ software import (Rekordbox/Serato).
+
+---
+
+## 2. Audio Quality Standards (Critical for Clubs)
+
+*Club sound systems (Function One, Void, etc.) will amplify digital artifacts. Your code must strictly filter for these standards:*
+
+| Format | Extension | Requirement | Usage Case |
+| --- | --- | --- | --- |
+| **Lossless (Preferred)** | `.flac`, `.aiff`, `.wav` | **16-bit/44.1kHz** minimum. | Main stage / Large Club. Best for pitch shifting/key lock. |
+| **High-Res MP3** | `.mp3` | **320kbps CBR** (Constant Bit Rate). | Standard Club use. Universal compatibility. |
+| **Acceptable Fallback** | `.mp3` | **V0 VBR** (Variable Bit Rate). | Acceptable, but 320 CBR is safer for older CDJs. |
+| **BANNED** | `.mp3`, `.m4a` | 128kbps, 192kbps, YouTube rips. | **DO NOT DOWNLOAD.** Will sound "muddy" on big speakers. |
+
+**Logic Rule:** Always attempt to download `FLAC` first. If not found, fall back to `320kbps MP3`.
+
+---
+
+## 3. Technical Architecture
+
+### Component A: The "Watcher" (Playlist Scraper)
+
+* **Input:** List of Spotify Playlist URLs and Beatport Playlist URLs.
+* **Tools:**
+* **Spotify:** Use `spotipy` (Python library) to fetch `Artist - Title` + `Album` metadata.
+* **Beatport:** Since Beatport's API is closed, use `beautifulsoup4` (web scraping) to parse public playlist pages, or export to text via a tool like Soundiiz if scraping is blocked.
+
+
+* **Output:** A normalized `downloads_queue.csv` file containing: `Artist`, `Title`, `Remix Type` (e.g., "Extended Mix"), `Length` (crucial for verifying correct file).
+
+### Component B: The Downloader (Soulseek Interface)
+
+You mentioned `slsk-batchdl`. This is excellent, but for a "programmatic" approach, **`slskd`** is often better because it runs as a daemon with a full **REST API**, making it easier to control via code than parsing CLI output.
+
+* **Option 1 (Recommended): `slskd` (Docker Container)**
+* It runs in the background (headless).
+* Your program sends search queries to `localhost:5030/api/v1/search`.
+* Your program checks results via API and triggers downloads.
+
+
+* **Option 2 (Your suggestion): `slsk-batchdl**`
+* A command-line tool.
+* Your program generates a CSV batch file and executes `slsk-batchdl` via `subprocess`.
+* *Pros:* Easier to set up initially. *Cons:* Harder to handle complex retry logic or "no results found" handling programmatically.
+
+
+
+### Component C: Post-Processing & Verification
+
+* **Spectrogram Analysis (Optional but Pro):** Use `ffmpeg` or `spek` to check for "fake" 320kbps files (Youtube rips upscaled to 320kbps often cut off at 16kHz frequency).
+* **Tagging:** Use `mutagen` to write ID3 tags automatically so your CDJs read the Key/BPM correctly.
+
+---
+
+## 4. Automation Workflow (The "Happy Path")
+
+1. **Trigger:** Script runs daily (cron job) or manually.
+2. **Fetch:** Script hits Spotify API -> Gets list of 50 tracks.
+3. **Diff:** Compares with `download_history.json` (local database) to identify **new** tracks only.
+4. **Queue:** Adds new tracks to `queue.csv`.
+5. **Search & Download:**
+* Passes metadata to `slsk-batchdl`.
+* *Search String Optimization:* If the song is "Cool Track (Original Mix)", search for `"Cool Track Original Mix"` (remove parentheses for better Soulseek matching).
+* *Length Check:* If Spotify says track is `6:30`, only accept files between `6:25` and `6:35`. This prevents downloading "Radio Edits" (usually 3:00) when you need the "Extended Mix" for DJing.
+
+
+6. **Verify:** Check file extension and bitrate.
+7. **Mark Complete:** Add to `download_history.json`.
+
+---
+
+## 5. Implementation Roadmap (Prompt for Cursor)
+
+Copy the prompt below into Cursor to start building:
+
+> "I want to build a Python automation tool for DJing.
+> **Goal:** Sync a Spotify Playlist to a local folder using Soulseek.
+> **Requirements:**
+> 1. Use the `spotipy` library to authenticate and fetch tracks from a specific public Playlist URL.
+> 2. For each track, extract: Artist, Title, Album, and Duration (ms).
+> 3. Save this list to a CSV file formatted for `slsk-batchdl`.
+> 4. The CSV format for slsk-batchdl typically requires columns: `search query`, `length`, `artist`, `title`.
+> 5. Create a logic to ignore tracks already present in a local `history.txt` file.
+> 6. Add a specific logic for 'Club Mixes': If the Spotify track title does not say 'Radio Edit', prefer searching for the 'Extended Mix' or 'Original Mix' on Soulseek to ensure I get the DJ-friendly version."
+> 
+> 
+
+---
+
+## 6. Important "Due Diligence" & Warnings
+
+1. **Soulseek Etiquette (Crucial):**
+* **Share to Download:** Soulseek is P2P. If you don't share files, users will ban you, and your downloads will fail. Configure your client to share your download folder.
+* **Queue Limits:** Do not slam the network with 500 concurrent downloads. Add a `time.sleep(10)` delay between search queries in your code to avoid getting rate-limited.
+
+
+2. **The "Radio Edit" Trap:**
+* Spotify mostly hosts "Radio Edits" (3 mins). DJing requires "Extended Mixes" (5-7 mins).
+* **Solution:** Your code should append "Extended Mix" to the search query if the Spotify duration is under 4 minutes, or manually cross-reference Beatport data.
+
+
+3. **Slsk-batchdl vs Nicotine+:**
+* `Nicotine+` is a GUI. It is great for manual searching but very hard to automate with Python scripts.
+* Stick to **`slsk-batchdl`** (CLI) or **`slskd`** (API) for this project.
