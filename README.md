@@ -161,8 +161,8 @@ Perfect for importing into Rekordbox, Serato, or Traktor!
 ## 🛠️ Project Structure
 
 ```
-cratesync/
-├── cratesync/
+CrateSync/
+├── cratesync/              # Core package
 │   ├── __init__.py
 │   ├── cli.py              # Command-line interface
 │   ├── config.py           # Configuration management
@@ -172,10 +172,26 @@ cratesync/
 │   ├── soulseek_client.py  # slsk-batchdl wrapper
 │   ├── file_manager.py     # File operations & ID3 tagging
 │   └── history.py          # Download tracking
-├── downloads/              # Default download directory
+├── scripts/                # Standalone utility scripts
+│   ├── parse_descriptions.py
+│   ├── extract_songs_ocr.py
+│   ├── fetch_yt_descriptions.py
+│   ├── shorts_generator.py
+│   ├── append_playlists_to_csv.py
+│   ├── export_playlist_csv.py
+│   └── cleanup.py
+├── tests/                  # Test suite
+│   └── fixtures/           # Test data
+├── tools/                  # External binaries (gitignored)
+├── output/                 # Generated outputs (gitignored)
+│   ├── csv/
+│   ├── shorts/
+│   ├── descriptions/
+│   └── cache/
+├── downloads/              # Downloaded music (gitignored)
 ├── config.yaml             # User configuration
 ├── requirements.txt        # Python dependencies
-└── README.md              # This file
+└── README.md               # This file
 ```
 
 ## ⚠️ Important Warnings

@@ -262,8 +262,8 @@ def main():
     if len(sys.argv) < 2:
         print("Usage: python parse_groq.py <input_dir> [output_file]")
         print("\nExample:")
-        print("  python parse_groq.py ./guidlle_descriptions")
-        print("  python parse_groq.py ./guidlle_descriptions tracks.csv")
+        print("  python scripts/parse_descriptions.py ./output/descriptions")
+        print("  python scripts/parse_descriptions.py ./output/descriptions output/csv/tracks.csv")
         print("\nFeatures:")
         print("  • Uses gpt-oss-20b for best quality")
         print("  • Resumable progress (saved to .progress)")
@@ -273,7 +273,7 @@ def main():
         sys.exit(1)
     
     input_dir = sys.argv[1]
-    output_file = sys.argv[2] if len(sys.argv) > 2 else "tracks.csv"
+    output_file = sys.argv[2] if len(sys.argv) > 2 else "output/csv/tracks.csv"
     cache_file = f"{output_file}.progress"
     
     if not os.path.isdir(input_dir):

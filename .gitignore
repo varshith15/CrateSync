@@ -7,7 +7,6 @@ __pycache__/
 build/
 develop-eggs/
 dist/
-downloads/
 eggs/
 .eggs/
 lib/
@@ -37,13 +36,10 @@ env/
 Thumbs.db
 
 # Project specific
+output/
 downloads/
-data/
-test_input/
-shorts_output/
-cache/
+tests/fixtures/
 .pytest_cache/
-guidlle_descriptions/
 tools/sldl
 *.mp3
 *.wav
@@ -64,4 +60,3 @@ config.yaml.local
 
 # Logs
 *.log
-

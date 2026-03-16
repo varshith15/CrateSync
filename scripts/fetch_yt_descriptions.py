@@ -223,7 +223,7 @@ if __name__ == "__main__":
     print("[✓] yt-dlp ready\n")
     
     playlist_url = sys.argv[1]
-    output_dir = sys.argv[2] if len(sys.argv) > 2 else "playlist_descriptions"
+    output_dir = sys.argv[2] if len(sys.argv) > 2 else "output/descriptions"
     use_cli = '--cli' in sys.argv
     
     if use_cli:

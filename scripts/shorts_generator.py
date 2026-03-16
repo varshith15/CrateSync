@@ -182,7 +182,7 @@ def extract_highlights(video_path, output_folder, no_crop=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("video_path")
-    parser.add_argument("--output", default="shorts_output")
+    parser.add_argument("--output", default="output/shorts")
     parser.add_argument("--no-crop", action="store_true", help="Disable cropping and resizing (keep original aspect ratio)")
     args = parser.parse_args()
     

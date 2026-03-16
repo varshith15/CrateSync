@@ -57,7 +57,7 @@ def export_playlist_to_csv(url: str, output_file: str):
 if __name__ == "__main__":
     # Default values
     playlist_url = "https://www.beatport.com/playlists/share/6418198"
-    output_csv = "beatport_playlist_eu_sep_oct_2025.csv"
+    output_csv = "output/csv/beatport_playlist.csv"
     
     # Allow command line arguments
     if len(sys.argv) > 1:

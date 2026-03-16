@@ -114,7 +114,7 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Usage: python append_playlists_to_csv.py <csv_file> <playlist_url1> [playlist_url2] ...")
         print("\nExample:")
-        print('  python append_playlists_to_csv.py eu_techno.csv "https://www.beatport.com/playlists/share/123" "https://www.beatport.com/playlists/share/456"')
+        print('  python scripts/append_playlists_to_csv.py output/csv/eu_techno.csv "https://www.beatport.com/playlists/share/123" "https://www.beatport.com/playlists/share/456"')
         sys.exit(1)
     
     csv_file = sys.argv[1]

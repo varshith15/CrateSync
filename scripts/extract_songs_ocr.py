@@ -26,7 +26,7 @@ from PIL import Image
 from tqdm import tqdm
 
 
-def download_video(url, cache_dir="cache"):
+def download_video(url, cache_dir="output/cache"):
     """Download video via yt-dlp. Skips if already cached."""
     import yt_dlp
 
@@ -79,7 +79,7 @@ def select_roi(video_path):
     return x, y, w, h
 
 
-def save_roi_preview(video_path, roi, out_path="cache/roi_preview.jpg"):
+def save_roi_preview(video_path, roi, out_path="output/cache/roi_preview.jpg"):
     """Save a cropped preview of the ROI for verification."""
     cap = cv2.VideoCapture(video_path)
     ret, frame = cap.read()
