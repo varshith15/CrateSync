@@ -60,3 +60,17 @@ config.yaml.local
 
 # Logs
 *.log
+
+# Large local media / render working dirs (never push)
+youtube/
+mockups/
+
+# TouchDesigner: keep source (shaders/, .toe project files),
+# exclude heavy CC0 HDRIs and vendored third-party (RayTK, TD MCP modules)
+touchdesigner/hdri/
+touchdesigner/raytk/
+touchdesigner/modules/
+*.tox
+
+# Local-only Claude Code settings
+.claude/settings.local.json
