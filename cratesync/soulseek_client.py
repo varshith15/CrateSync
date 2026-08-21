@@ -353,11 +353,12 @@ class SoulseekClient:
                 "--album-col", "Album",
                 "--length-col", "Length",
                 "--connect-timeout", "20000",
-                "--search-timeout", str(self.config.soulseek_timeout * 1000),
-                "--max-stale-time", "60000",
+                "--search-timeout", str(self.config.search_timeout * 1000),
+                "--max-stale-time", str(self.config.max_stale_time * 1000),
                 "--fast-search",
-                "--no-skip-existing",
-                "--concurrent-downloads", "2",  # Download 2 tracks at a time
+                # sldl skips already-downloaded tracks by default; leaving that
+                # on makes an interrupted batch resumable.
+                "--concurrent-downloads", str(self.config.concurrent_downloads),
                 "--searches-per-time", "5000",  # Allow 5 searches per 5 seconds
                 "--searches-renew-time", "5000",
             ]

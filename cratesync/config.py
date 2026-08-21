@@ -178,6 +178,25 @@ class Config:
         return self.get("soulseek.timeout", 60)
     
     @property
+    def search_timeout(self) -> int:
+        """Get per-search timeout in seconds.
+
+        Distinct from soulseek.timeout, which bounds a transfer. A miss costs a
+        full search_timeout, so on obscure catalogues this dominates runtime.
+        """
+        return self.get("soulseek.search_timeout", 20)
+
+    @property
+    def concurrent_downloads(self) -> int:
+        """Get number of tracks sldl works on at once."""
+        return self.get("soulseek.concurrent_downloads", 8)
+
+    @property
+    def max_stale_time(self) -> int:
+        """Get seconds before a stalled transfer is abandoned."""
+        return self.get("soulseek.max_stale_time", 30)
+
+    @property
     def max_retries(self) -> int:
         """Get maximum retry attempts."""
         return self.get("soulseek.max_retries", 3)

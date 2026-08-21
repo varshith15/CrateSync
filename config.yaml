@@ -21,7 +21,17 @@ soulseek:
 
   # Timeout for each download attempt (seconds)
   timeout: 120
-  
+
+  # Timeout for each SEARCH (seconds). A track that is not on the network costs
+  # this much before sldl moves on, so it dominates runtime on rare records.
+  search_timeout: 20
+
+  # Tracks sldl works on at once
+  concurrent_downloads: 8
+
+  # Seconds before a stalled transfer is dropped and the slot freed
+  max_stale_time: 30
+
   # Maximum retry attempts for failed downloads
   max_retries: 3
   
