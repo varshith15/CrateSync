@@ -96,25 +96,45 @@ class SpotifyFetcher:
             # Create PublicPlaylist instance
             spot_playlist = self.PublicPlaylist(playlist_id)
             
-            # Fetch playlist info
-            playlist_data = spot_playlist.get_playlist_info()
-            
-            if not playlist_data or 'data' not in playlist_data:
-                raise Exception(f"Could not fetch playlist {playlist_id}")
-            
-            # Navigate the nested structure
-            playlist_v2 = playlist_data['data'].get('playlistV2', {})
-            
-            # Extract playlist name
-            playlist_name = playlist_v2.get('name', 'Unknown Playlist')
-            
-            # Extract tracks from content
-            content = playlist_v2.get('content', {})
-            items = content.get('items', [])
-            
+            # Page through the whole playlist. get_playlist_info defaults to
+            # limit=25, so fetching once silently truncates anything larger.
+            PAGE = 100
+            playlist_name = "Unknown Playlist"
+            items = []
+            total = None
+            offset = 0
+
+            while True:
+                playlist_data = spot_playlist.get_playlist_info(
+                    limit=PAGE, offset=offset
+                )
+
+                if not playlist_data or 'data' not in playlist_data:
+                    raise Exception(f"Could not fetch playlist {playlist_id}")
+
+                playlist_v2 = playlist_data['data'].get('playlistV2', {})
+                if offset == 0:
+                    playlist_name = playlist_v2.get('name', 'Unknown Playlist')
+
+                content = playlist_v2.get('content', {})
+                page_items = content.get('items', [])
+                if total is None:
+                    total = content.get('totalCount')
+
+                items.extend(page_items)
+
+                # Stop on a short/empty page, or once the reported total is in.
+                if not page_items or len(page_items) < PAGE:
+                    break
+                if total is not None and len(items) >= total:
+                    break
+                offset = len(items)
+
             if not items:
                 print(f"Warning: No tracks found in playlist {playlist_id}")
-            
+            elif total is not None and len(items) < total:
+                print(f"Warning: fetched {len(items)} of {total} tracks")
+
             # Convert to Track objects
             tracks = []
             for item in items:
