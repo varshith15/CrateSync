@@ -13,6 +13,8 @@ from cratesync.beatport_scraper import BeatportScraper
 from cratesync.file_manager import FileManager
 from cratesync.history import DownloadHistory
 from cratesync.soulseek_client import SoulseekClient
+from cratesync.tracklist_extractor import TracklistExtractor
+from cratesync.crate_dig import CrateDigger, write_crate_csv
 
 # Initialize colorama for cross-platform colored output
 init(autoreset=True)
@@ -307,6 +309,136 @@ def download_beatport(url: str, config: str, output_dir: str, dry_run: bool):
             print(f"3. Files shared in your Soulseek client (REQUIRED for P2P)")
             sys.exit(1)
     
+    except Exception as e:
+        print(f"\n{Fore.RED}✗ Error: {e}{Style.RESET_ALL}")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
+
+
+@main.command()
+@click.argument("url")
+@click.option("--config", "-c", help="Path to config file")
+@click.option("--output-dir", "-o", help="Crate CSV output directory (default: output/crates)")
+@click.option("--download", is_flag=True, help="After writing the CSV, download all candidates via Soulseek.")
+@click.option("--bpm-window", default=3, show_default=True, help="BPM tolerance ± median seed BPM.")
+@click.option("--threshold", default=2, show_default=True, help="Minimum co-occurrence count to keep a candidate.")
+@click.option("--charts-per-seed", default=5, show_default=True, help="Number of Beatport DJ charts to scan per seed.")
+def dig(
+    url: str,
+    config: str,
+    output_dir: str,
+    download: bool,
+    bpm_window: int,
+    threshold: int,
+    charts_per_seed: int,
+):
+    """
+    Crate-dig: given a YouTube / Spotify / Beatport / 1001tracklists set URL,
+    extract its tracklist, expand to similar tracks (1001tl co-occurrence +
+    Beatport similar), filter by BPM, and write a ranked CSV.
+
+    By default, writes the CSV only (review first). Pass --download to also
+    pull every candidate via Soulseek.
+
+    Examples:
+        cratesync dig https://www.youtube.com/watch?v=...
+        cratesync dig https://open.spotify.com/playlist/... --download
+        cratesync dig https://www.1001tracklists.com/tracklist/.../...html
+    """
+    try:
+        cfg = get_config(config)
+
+        print(f"{Fore.CYAN}{'='*60}")
+        print(f"{Fore.CYAN}CrateSync - Crate Dig")
+        print(f"{Fore.CYAN}{'='*60}{Style.RESET_ALL}\n")
+
+        extractor = TracklistExtractor(verbose=True)
+        extracted = extractor.extract(url)
+
+        print(f"\n{Fore.GREEN}✓ Seed tracklist: {len(extracted.tracks)} tracks "
+              f"({extracted.source}){Style.RESET_ALL}")
+        for i, t in enumerate(extracted.tracks[:10], 1):
+            print(f"  {i}. {t.artist} - {t.title}")
+        if len(extracted.tracks) > 10:
+            print(f"  ... and {len(extracted.tracks) - 10} more")
+
+        digger = CrateDigger(
+            score_threshold=threshold,
+            bpm_window=bpm_window,
+            charts_per_seed=charts_per_seed,
+            verbose=True,
+        )
+
+        print(f"\n{Fore.CYAN}Expanding candidates via Beatport DJ charts...{Style.RESET_ALL}")
+        result = digger.dig(extracted)
+
+        if not result.candidates:
+            print(f"\n{Fore.YELLOW}No candidates met the score threshold ({threshold}). "
+                  f"Try --threshold 1 or check that 1001tl found your seeds.{Style.RESET_ALL}")
+            return
+
+        out_dir_path = Path(output_dir) if output_dir else Path("output/crates")
+        csv_path = write_crate_csv(result, out_dir_path)
+
+        print(f"\n{Fore.CYAN}{'='*60}")
+        print(f"{Fore.CYAN}Crate ready: {len(result.candidates)} tracks")
+        print(f"{Fore.CYAN}{'='*60}{Style.RESET_ALL}\n")
+        print(f"CSV: {csv_path}")
+        if result.bpm_window:
+            print(f"BPM window: {result.bpm_window[0]}–{result.bpm_window[1]}")
+        else:
+            print(f"BPM filter: skipped (insufficient Beatport seed matches)")
+
+        print(f"\n{Fore.CYAN}Top 15:{Style.RESET_ALL}")
+        for i, c in enumerate(result.candidates[:15], 1):
+            tag = f"[score={c.score}]"
+            bpm_str = f" {c.bpm}bpm" if c.bpm else ""
+            print(f"  {i:2d}. {tag:12s} {c.track.artist} - {c.track.title}{bpm_str}")
+
+        if not download:
+            print(f"\n{Fore.YELLOW}Dry run (default). Review the CSV, then re-run with "
+                  f"--download to pull via Soulseek.{Style.RESET_ALL}")
+            return
+
+        print(f"\n{Fore.CYAN}{'='*60}")
+        print(f"{Fore.CYAN}Downloading {len(result.candidates)} tracks via Soulseek...")
+        print(f"{Fore.CYAN}{'='*60}{Style.RESET_ALL}\n")
+
+        file_manager = FileManager(cfg.download_directory)
+        history_db = DownloadHistory()
+        slsk = SoulseekClient(cfg, file_manager)
+
+        # Seeds (the actual songs from the source set) come first, then similarity
+        # candidates. Seeds are the authoritative tracklist — always download them
+        # alongside the expanded crate.
+        tracks_to_download = list(result.seeds) + [c.track for c in result.candidates]
+
+        # Skip already-downloaded tracks
+        pending: list[Track] = []
+        for t in tracks_to_download:
+            already, entry = history_db.is_downloaded(t)
+            if already:
+                print(f"{Fore.YELLOW}[SKIP] {t}{Style.RESET_ALL}")
+                continue
+            pending.append(t)
+
+        if not pending:
+            print(f"\n{Fore.GREEN}All candidates already downloaded.{Style.RESET_ALL}")
+            return
+
+        results = slsk.download_batch(pending)
+        for r in results:
+            history_db.add_download(r)
+            if r.success:
+                print(f"{Fore.GREEN}✓ {r.track}{Style.RESET_ALL}")
+            else:
+                print(f"{Fore.RED}✗ {r.track} - {r.error_message}{Style.RESET_ALL}")
+
+        ok = sum(1 for r in results if r.success)
+        print(f"\n{Fore.GREEN}Successful: {ok} / {len(results)}{Style.RESET_ALL}")
+        print(f"Files in: {cfg.download_directory}")
+
     except Exception as e:
         print(f"\n{Fore.RED}✗ Error: {e}{Style.RESET_ALL}")
         import traceback
